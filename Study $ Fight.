@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12131a">
+  <title>Nocturne Study</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #12131a;
+      --card: #1c1e28;
+      --text: #eee;
+      --muted: #a8aabd;
+      --purple: #6d5dfc;
+      --green: #34d399;
+      --border: #343644;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px;
+      background: var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .card {
+      margin-bottom: 14px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: 0 4px 12px #0006;
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    button {
+      padding: 9px 13px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--purple);
+      color: white;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { filter: brightness(1.12); }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid #a69cff;
+      outline-offset: 2px;
+    }
+
+    button.secondary { background: #343644; }
+    button.poll-option { margin: 5px 5px 0 0; background: #2a2d3d; }
+
+    input {
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--background);
+      color: white;
+      font: inherit;
+    }
+
+    input[type="number"] { width: 64px; }
+
+    .muted { color: var(--muted); }
+    .green { color: #4ade80; }
+    .gold { color: #fbbf24; }
+    .timer { margin: 4px 0; font-size: clamp(1.8rem, 8vw, 2.3rem); }
+    .bar {
+      height: 8px;
+      margin: 5px 0 10px;
+      overflow: hidden;
+      border-radius: 9px;
+      background: var(--background);
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--purple);
+      transition: width 0.3s ease;
+    }
+
+    .planner-form { margin: 10px 0; }
+    .planner-form input[type="text"] { flex: 1; }
+    .task-row { padding: 5px 0; font-size: 14px; }
+    .task-label { flex: 1; overflow-wrap: anywhere; }
+    .delete-button {
+      padding: 4px 8px;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .message-list {
+      display: grid;
+      gap: 5px;
+      margin: 10px 0;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .message-form input { flex: 1; }
+    .section-title { margin: 0; }
+    .small { font-size: 13px; }
+    .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 480px) {
+      body { padding: 10px; }
+      .card { padding: 13px; }
+      .row { gap: 8px; }
+      button { padding: 8px 10px; }
+      .planner-form { flex-wrap: wrap; }
+      .planner-form input[type="text"] { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="card row">
+    <div>
+      <b>🎧 Nocturne Study</b><br>
+      <small class="green">🔥 Build your focus streak</small>
+    </div>
+    <button id="inviteButton" type="button">⚡ Invite</button>
+  </header>
+
+  <main>
+    <section class="card row" aria-label="Focus timer">
+      <div>
+        <small class="muted">Today's focus time</small>
+        <h1 class="timer" id="timerDisplay">00:00:00</h1>
+      </div>
+      <div>
+        <button id="timerButton" type="button">Start</button>
+        <button id="saveButton" class="secondary" type="button">Save</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <b>⚡ Daily Hours Challenge</b>
+        <label class="small">Goal:
+          <input id="goalInput" type="number" min="1" max="24" step="1" value="6"> h
+        </label>
+      </div>
+      <div id="challengeList"></div>
+    </section>
+
+    <section class="card">
+      <b>🗓️ Daily Planner</b>
+      <form id="taskForm" class="row planner-form">
+        <input id="taskTime" type="time" value="18:00" aria-label="Task time">
+        <input id="taskName" type="text" placeholder="Study task..." required maxlength="100" aria-label="Study task">
+        <button type="submit" aria-label="Add task">+</button>
+      </form>
+      <div id="plannerList"></div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <b>🏁 Race & Winners</b>
+        <div aria-label="Leaderboard period">
+          <button class="period-button" data-period="d" type="button">D</button>
+          <button class="period-button" data-period="w" type="button">W</button>
+          <button class="period-button" data-period="m" type="button">M</button>
+        </div>
+      </div>
+      <small class="gold">👑 Daily: You | 🏆 Weekly: Aarav | 🌟 Monthly: Meera</small>
+      <div id="raceList" style="margin-top: 10px"></div>
+      <p class="hint">Aarav and Meera are sample leaderboard entries.</p>
+    </section>
+
+    <section class="card">
+      <b>💬 Chat & Poll</b>
+      <div id="messageList" class="message-list" aria-live="polite"></div>
+      <form id="messageForm" class="row message-form">
+        <input id="messageInput" type="text" placeholder="Message..." required maxlength="300" aria-label="Message">
+        <button type="submit">Send</button>
+      </form>
+
+      <div style="margin-top: 14px; font-size: 14px">
+        <b>Poll:</b> Best revision method?<br>
+        <button id="voteRecall" class="poll-option" type="button">Active Recall (<span id="votesRecall">4</span>)</button>
+        <button id="voteRereading" class="poll-option" type="button">Re-reading (<span id="votesRereading">1</span>)</button>
+      </div>
+      <p class="hint">Your chat and poll are saved only in this browser; they are not shared with other people.</p>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "nocturne-study-v1";
+    const $ = (id) => document.getElementById(id);
+    const today = () => new Date().toLocaleDateString();
+
+    const defaults = {
+      day: today(),
+      focusSeconds: 0,
+      startedAt: null,
+      goal: 6,
+      tasks: [
+        { time: "09:00", name: "Core Revision", done: true },
+        { time: "16:00", name: "Practice MCQs", done: false }
+      ],
+      messages: ["Aarav: Who is hitting 6h today?"],
+      votes: { recall: 4, rereading: 1 }
+    };
+
+    function loadData() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || typeof saved !== "object") return { ...defaults };
+
+        const data = {
+          ...defaults,
+          ...saved,
+          tasks: Array.isArray(saved.tasks) ? saved.tasks : defaults.tasks,
+          messages: Array.isArray(saved.messages) ? saved.messages : defaults.messages,
+          votes: { ...defaults.votes, ...(saved.votes || {}) }
+        };
+
+        // Start a fresh focus timer when the local calendar day changes.
+        if (data.day !== today()) {
+          data.day = today();
+          data.focusSeconds = 0;
+          data.startedAt = null;
+        }
+        return data;
+      } catch {
+        return { ...defaults };
+      }
+    }
+
+    let data = loadData();
+    let period = "d";
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        // The page still works for this session if browser storage is unavailable.
+      }
+    }
+
+    function currentFocusSeconds() {
+      const runningSeconds = data.startedAt
+        ? Math.floor((Date.now() - data.startedAt) / 1000)
+        : 0;
+      return Math.max(0, data.focusSeconds + runningSeconds);
+    }
+
+    function formatTime(totalSeconds) {
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return [hours, minutes, seconds].map(n => String(n).padStart(2, "0")).join(":");
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      })[char]);
+    }
+
+    function render() {
+      const focusSeconds = currentFocusSeconds();
+      const hours = focusSeconds / 3600;
+      const goal = Math.max(1, Number(data.goal) || 6);
+
+      $("timerDisplay").textContent = formatTime(focusSeconds);
+      $("timerButton").textContent = data.startedAt ? "Pause" : "Start";
+      $("goalInput").value = goal;
+
+      const leaderboard = [
+        { name: "You", d: hours, w: 26, m: 118 },
+        { name: "Aarav", d: 4.2, w: 31, m: 134 },
+        { name: "Meera", d: 2.8, w: 24, m: 142 }
+      ];
+
+      $("challengeList").innerHTML = leaderboard.map(person => {
+        const progress = Math.min(100, (person.d / goal) * 100);
+        return `
+          <small>${escapeHTML(person.name)}: ${person.d.toFixed(2)}/${goal}h</small>
+          <div class="bar"><div class="fill" style="width:${progress}%"></div></div>
+        `;
+      }).join("");
+
+      $("plannerList").innerHTML = data.tasks.map((task, index) => `
+        <div class="row task-row">
+          <label class="row task-label">
+            <input type="checkbox" ${task.done ? "checked" : ""}
+              onchange="toggleTask(${index})" aria-label="Mark ${escapeHTML(task.name)} complete">
+            <span>${escapeHTML(task.time)} — ${escapeHTML(task.name)}</span>
+          </label>
+          <button class="delete-button" type="button" onclick="deleteTask(${index})"
+            aria-label="Delete ${escapeHTML(task.name)}">✕</button>
+        </div>
+      `).join("");
+
+      const sorted = [...leaderboard].sort((a, b) => b[period] - a[period]);
+      const maximum = Math.max(...sorted.map(person => person[period]), 1);
+      $("raceList").innerHTML = sorted.map((person, index) => {
+        const value = person[period];
+        const display = period === "d" ? value.toFixed(2) : value;
+        const progress = Math.min(100, (value / maximum) * 100);
+        return `
+          <small>#${index + 1} ${escapeHTML(person.name)} (${display}h)</small>
+          <div class="bar"><div class="fill" style="width:${progress}%;background:var(--green)"></div></div>
+        `;
+      }).join("");
+
+      $("messageList").innerHTML = data.messages
+        .map(message => `<div>${escapeHTML(message)}</div>`)
+        .join("");
+
+      $("votesRecall").textContent = data.votes.recall;
+      $("votesRereading").textContent = data.votes.rereading;
+    }
+
+    function toggleTask(index) {
+      if (!data.tasks[index]) return;
+      data.tasks[index].done = !data.tasks[index].done;
+      saveData();
+      render();
+    }
+
+    function deleteTask(index) {
+      data.tasks.splice(index, 1);
+      saveData();
+      render();
+    }
+
+    $("timerButton").addEventListener("click", () => {
+      if (data.startedAt) {
+        data.focusSeconds = currentFocusSeconds();
+        data.startedAt = null;
+      } else {
+        data.startedAt = Date.now();
+      }
+      saveData();
+      render();
+    });
+
+    $("saveButton").addEventListener("click", () => {
+      if (data.startedAt) {
+        data.focusSeconds = currentFocusSeconds();
+        data.startedAt = null;
+      }
+      saveData();
+      render();
+    });
+
+    $("goalInput").addEventListener("change", event => {
+      data.goal = Math.min(24, Math.max(1, Number(event.target.value) || 6));
+      saveData();
+      render();
+    });
+
+    $("taskForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const name = $("taskName").value.trim();
+      if (!name) return;
+
+      data.tasks.push({ time: $("taskTime").value || "18:00", name, done: false });
+      $("taskName").value = "";
+      saveData();
+      render();
+    });
+
+    $("messageForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const message = $("messageInput").value.trim();
+      if (!message) return;
+
+      data.messages.push("You: " + message);
+      $("messageInput").value = "";
+      saveData();
+      render();
+    });
+
+    document.querySelectorAll(".period-button").forEach(button => {
+      button.addEventListener("click", () => {
+        period = button.dataset.period;
+        render();
+      });
+    });
+
+    $("voteRecall").addEventListener("click", () => {
+      data.votes.recall++;
+      saveData();
+      render();
+    });
+
+    $("voteRereading").addEventListener("click", () => {
+      data.votes.rereading++;
+      saveData();
+      render();
+    });
+
+    $("inviteButton").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        alert("Page link copied!");
+      } catch {
+        prompt("Copy this page link:", location.href);
+      }
+    });
+
+    // The timer uses timestamps, so it remains accurate if the tab is backgrounded.
+    setInterval(() => {
+      if (data.day !== today()) {
+        data.day = today();
+        data.focusSeconds = 0;
+        data.startedAt = null;
+        saveData();
+      }
+      render();
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>
